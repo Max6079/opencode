@@ -373,6 +373,25 @@ When the retry starts, OpenCode sends `"opencode/retry": null`. Clear any retry 
 | `nextRetryAt` | `string` | The time of the next attempt, in ISO 8601 format.                                          |
 | `error`       | `object` | Has `type` and `message`. Also has `status` and `response.body` if the provider sent them. |
 
+### Provider content filters
+
+When a provider blocks a response, the prompt response keeps ACP's `stopReason: "refusal"` and includes the
+provider's explanation in the OpenCode-specific `_meta["opencode/content-filter"]` field.
+
+```json
+{
+  "stopReason": "refusal",
+  "_meta": {
+    "opencode/content-filter": {
+      "type": "provider.content-filter",
+      "message": "Provider blocked the response: ..."
+    }
+  }
+}
+```
+
+Clients can use the message to explain the refusal to users while continuing to treat the response as a refusal.
+
 ### Compaction marker
 
 If the client doesn't advertise `session.compaction`, OpenCode reports compaction progress as `session_info_update` with
