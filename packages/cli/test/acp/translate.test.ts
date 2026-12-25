@@ -188,9 +188,39 @@ const rows: Row[] = [
     expected: { response: { stopReason: "refusal" } },
   },
   {
-    name: "ends a content-filter failure with refusal and no error",
+    name: "includes a content-filter explanation in response metadata without failing the turn",
     events: live(failed(root, { type: "provider.content-filter", message: "blocked" })),
-    expected: { response: { stopReason: "refusal" }, failure: undefined },
+    expected: {
+      response: {
+        stopReason: "refusal",
+        _meta: { "opencode/content-filter": { type: "provider.content-filter", message: "blocked" } },
+      },
+      failure: undefined,
+    },
+  },
+  {
+    name: "includes a content-filter step error in response metadata",
+    events: live(
+      durableEvent("session.step.failed", {
+        sessionID: root,
+        assistantMessageID: "msg_1",
+        error: { type: "provider.content-filter", message: "blocked by provider" },
+        cost: 0,
+      }),
+      succeeded(root),
+    ),
+    expected: {
+      response: {
+        stopReason: "refusal",
+        _meta: {
+          "opencode/content-filter": {
+            type: "provider.content-filter",
+            message: "blocked by provider",
+          },
+        },
+      },
+      failure: undefined,
+    },
   },
   {
     name: "ends a server-side interruption with cancelled",
