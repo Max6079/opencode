@@ -216,6 +216,11 @@ export function reasoningMessageID(messageID: string, ordinal: number) {
   return `${messageID}:reasoning:${ordinal}`
 }
 
+// The first text part keeps the assistant message ID; later parts get their own so clients do not join them.
+export function textMessageID(messageID: string, ordinal: number) {
+  return ordinal === 0 ? messageID : `${messageID}:text:${ordinal}`
+}
+
 function childCreated(state: TurnState, event: CreatedEvent, ctx: TurnContext): Folded {
   const parentID = event.data.parentID
   if (!parentID) return { state, outputs: [] }
@@ -325,7 +330,7 @@ function sessionEvent(state: TurnState, event: OpenCodeEvent, ctx: TurnContext, 
         state,
         outputs: send({
           sessionUpdate: "agent_message_chunk",
-          messageId: event.data.assistantMessageID,
+          messageId: textMessageID(event.data.assistantMessageID, event.data.ordinal),
           content: { type: "text", text: event.data.delta },
         }),
       }

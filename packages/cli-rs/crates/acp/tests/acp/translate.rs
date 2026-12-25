@@ -728,6 +728,23 @@ fn replay_rows() {
                 { "sessionUpdate": "agent_thought_chunk", "messageId": "msg_a:reasoning:1" },
             ]),
         ),
+        (
+            "replays separate text parts with the same message IDs as live text ordinals",
+            false,
+            vec![crate::wire::assistant_message(
+                "msg_a",
+                json!([
+                    { "type": "text", "text": "Checking the file." },
+                    { "type": "reasoning", "text": "think" },
+                    { "type": "text", "text": "Found it." },
+                ]),
+            )],
+            json!([
+                { "sessionUpdate": "agent_message_chunk", "messageId": "msg_a" },
+                { "sessionUpdate": "agent_thought_chunk", "messageId": "msg_a:reasoning:0" },
+                { "sessionUpdate": "agent_message_chunk", "messageId": "msg_a:text:1" },
+            ]),
+        ),
     ];
     for (name, compaction, messages, expected) in rows {
         let capabilities = opencode_acp::capabilities::Capabilities {
