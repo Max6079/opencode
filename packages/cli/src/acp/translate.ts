@@ -17,6 +17,7 @@ import {
 } from "./tool"
 
 const RetryMeta = "opencode/retry"
+const ContentFilterMeta = "opencode/content-filter"
 
 export type TurnStart = { readonly type: "input" | "compaction"; readonly id: SessionMessage.ID }
 
@@ -181,11 +182,19 @@ export function response(state: TurnState, sessionID: string, terminal: Terminal
         ...(tokens.cache.write > 0 ? { cachedWriteTokens: tokens.cache.write } : {}),
       }
     : undefined
-  const error = (state.stepError ?? state.executionError)?.type
-  const stopReason = resolveStopReason({ terminal, finish: state.finish, error })
+  const error = state.stepError ?? state.executionError
+  const stopReason = resolveStopReason({ terminal, finish: state.finish, error: error?.type })
   // Interruption clears the projected retry, so a retry pending at interrupt is reported here.
   const retry = state.retries.get(sessionID)
-  return { stopReason, ...(usage ? { usage } : {}), _meta: retry ? { [RetryMeta]: retry } : {} }
+  const meta: Record<string, unknown> = {}
+  if (retry) meta[RetryMeta] = retry
+  if (error?.type === "provider.content-filter") {
+    meta[ContentFilterMeta] = {
+      type: error.type,
+      message: error.message || "Provider blocked the response",
+    }
+  }
+  return { stopReason, ...(usage ? { usage } : {}), _meta: meta }
 }
 
 // Child compactions are left to the background consumer.
